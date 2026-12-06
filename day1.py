@@ -1,8 +1,3 @@
-
-one = 0
-two = 0
-three = 0
-
 all = []
 
 with open('day1_input', 'r') as f:
