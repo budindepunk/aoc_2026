@@ -1,20 +1,3 @@
-# idea: dictionary
-# coordinates: [list of neighbors].
-
-# grid[(1, 1)] = ['#', '.', '.', 'J']
-# to make it easy i can have fixed indexes like this:
-# center = 0
-# top = 1
-# right = 2
-# bottom = 3
-# left = 4
-# and i can do for example
-# grid[(x, y)][left] to get what's on its left
-# if i modify grid[(1, 1)][center] = 'x'
-# i also add 'x' to the correct neighbor spot in all its neighbors
-
-from collections import defaultdict
-
 f = open('day9_input', 'r')
 lines = f.readlines()
 
@@ -25,8 +8,6 @@ print(f'width {width} height {height}')
 
 # grid[(cell)] = 'x'
 grid = {}
-# significant_neighbors[(cell)] = [(cell2), (cell3), ...]
-# cells that have something other than '.'. Edges are significant
 
 # make grid
 y = 0
@@ -39,7 +20,7 @@ while y < height:
         x +=1
     y += 1
 
-def print_grid():
+def print_grid(grid):
     x = 0
     while x < height:
         y = 0
@@ -71,6 +52,7 @@ def count_neighbors(cell: tuple):
         count += 1
     return count
 
+# neighbors can be positive (can go there) or negative (cannot).
 # determine whether a neighbor is positive, negative or nothing ('.')
 POS = 1
 NEG = 2
@@ -116,31 +98,58 @@ def neighbor_type(cell: tuple, neig: tuple):
         if grid[neig] == '-' or grid[neig] == 'J' or grid[neig] == 'L':
             return NEG
 
-
-# neighbors can be positive (can go there) or negative (cannot).
 # i need at least two positive OR two negative to solve the cell
+def try_solve(cell) -> bool:
+    t = neighbor_type(cell, (cell[0], cell[1] - 1))
+    r = neighbor_type(cell, (cell[0] + 1, cell[1]))
+    b = neighbor_type(cell, (cell[0], cell[1] + 1))
+    l = neighbor_type(cell, (cell[0] - 1, cell[1]))
+    # |
+    if (t == POS and b == POS) or (r == NEG and l == NEG):
+        grid[cell] = '|'
+        return True
+    # -
+    if (t == NEG and b == NEG) or (r == POS and l == POS):
+        grid[cell] = '-'
+        return True
+    # J
+    if (t == POS and l == POS) or (b == NEG and r == NEG):
+        grid[cell] = 'J'
+        return True
+    # L
+    if (t == POS and r == POS) or (b == NEG and l == NEG):
+        grid[cell] = 'L'
+        return True
+    # 7
+    if (b == POS and l == POS) or (t == NEG and r == NEG):
+        grid[cell] = '7'
+        return True
+    # F
+    if (b == POS and r == POS) or (t == NEG and l == NEG):
+        grid[cell] = 'F'
+        return True
+    return False
 
 # cells with at least 2 significant neighbors
-to_solve = []
-for k, v in grid.items():
-    if v != '.':
-        continue
-    if count_neighbors(k) < 2:
-        continue
-    to_solve.append(k)
+def get_to_solve(grid) -> list:
+    to_solve = []
+    for k, v in grid.items():
+        if v != '.':
+            continue
+        if count_neighbors(k) < 2:
+            continue
+        to_solve.append(k)
+    return to_solve
 
-print_grid()
-print(to_solve)
+old_grid = grid
+print_grid(old_grid)
 
-print(grid[(width - 1, height - 1)]) # has a significant L neighbor to the left
+to_solve = get_to_solve(grid)
+n0 = len(to_solve)
+print(f'to solve has: {n0} items')
 
-def eval_neighbors(cell):
-    t = (cell[0], cell[1] - 1)
-    r = (cell[0] + 1, cell[1])
-    b = (cell[0], cell[1] + 1)
-    l = (cell[0] - 1, cell[1])
-    dirs = {'t': t, 'r': r, 'b': b, 'l': l}
-    for k, v in dirs.items():
-        print(f'to the {k} -> {neighbor_type(cell, v)}')
+for i in range(len(to_solve) - 1):
+    try_solve(to_solve[i])
 
-eval_neighbors((4, 3))
+print('\n\n')
+print_grid(grid)
