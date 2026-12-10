@@ -123,6 +123,18 @@ def get_positive_neighbors(cell, grid) -> list:
         ret.append((cell[0] - 1, cell[1])) # left
     return ret
 
+def get_negative_neighbors(cell, grid) -> list:
+    ret = []
+    if (neighbor_type(cell, (cell[0], cell[1] - 1), grid) == NEG):
+        ret.append((cell[0], cell[1] - 1)) # top
+    if (neighbor_type(cell, (cell[0] + 1, cell[1]), grid) == NEG):
+        ret.append((cell[0] + 1, cell[1])) # right
+    if (neighbor_type(cell, (cell[0], cell[1] + 1), grid) == NEG):
+        ret.append((cell[0], cell[1] + 1)) # bottom
+    if (neighbor_type(cell, (cell[0] - 1, cell[1]), grid) == NEG):
+        ret.append((cell[0] - 1, cell[1])) # left
+    return ret
+
 def get_cycle_length(curr, grid):
     pos_neighs = get_positive_neighbors(curr, grid)
     if len(pos_neighs) == 0:
@@ -172,7 +184,10 @@ def get_cycle_length(curr, grid):
 def are_there_bad_loops(grid):
     for k, v in grid.items():
         c = get_cycle_length(k, grid)
-        if c != 0 or (c != 0 and c != final_loop_len):
+        if c != 0:
+            if c == final_loop_len:
+                return False
+            print('one loop of len', c)
             return True
     return False
 
@@ -204,10 +219,11 @@ def get_possible_options(cell, grid) -> set:
         impossible_options.update(['L', '|', 'F'])
 
     possible_options = all_options - impossible_options
+    # if its only one, dont continue
+    if len(possible_options) == 1:
+        return possible_options
 
-    # also rule out whichever would create a loop,
-    # or force a loop in the next round?
-    old_knowable = get_knowable(grid)
+    # also rule out whichever would create a loop
     for op in possible_options:
         grid[cell] = op
         cycle_len = get_cycle_length(cell, grid)
@@ -215,13 +231,19 @@ def get_possible_options(cell, grid) -> set:
         if (cycle_len != 0):
             if (cycle_len != final_loop_len):
                 impossible_options.add(op)
-        # creates a loop soon?
-        # new_knowable = get_knowable(grid)
-        # new_knowable = new_knowable - old_knowable
-        # for i in new_knowable:
-        #     if (try_solve(i, grid)):
-        #         if (are_there_bad_loops(grid)):
-        #             impossible_options.add(op)
+                # ill never be here with more than 2 possible options. if one is out, leave
+                break
+        # does it force any other loops to be created in the next round?
+        new_knowable = get_knowable(grid)
+        new_solvable = get_solvable(new_knowable)
+        for i in new_solvable:
+            if (try_solve(i, grid)):
+                #if (are_there_bad_loops(grid)):
+                c2 = get_cycle_length(i, grid)
+                if c2 != 0:
+                    if c2 != final_loop_len:
+                        impossible_options.add(op)
+            grid[i] = '.'
 
     # undo it just in case
     grid[cell] = '.'
@@ -248,10 +270,20 @@ def get_knowable(grid) -> set:
         to_solve.add(k)
     return to_solve
 
+def get_solvable(knowable: set) -> set:
+    solvable = set()
+    for i in knowable:
+        if len(get_positive_neighbors(i, grid)) >= 2:
+            solvable.add(i)
+        elif len(get_negative_neighbors(i, grid)) >= 2:
+            solvable.add(i)
+    return solvable
+
 # solve
 def solve_part1(grid):
     while True:
         to_solve = get_knowable(grid)
+        # print('tosolve', to_solve)
         n0 = len(to_solve)
         # print(f'to solve has: {n0} items')
         for i in to_solve:
@@ -285,39 +317,8 @@ def calculate_time(grid):
     return(total)
 
 solve_part1(grid)
-print_grid(grid)
+# print_grid(grid)
+print('are there bad loops?', are_there_bad_loops(grid))
+
 print(f'part 1: {calculate_time(grid)} microseconds\n\n')
-
-# print(are_there_bad_loops(grid))
-
-# print('(1, 1) is in a grid of len', get_cycle_length((1,1), grid))
-# print('(2, 1) is in a grid of len', get_cycle_length((2,1), grid))
-# print('(0, 3) is in a grid of len', get_cycle_length((0,3), grid))
-
-
-# def solve_part2(grid):
-#     for k, v in grid.items():
-#         if v != '.':
-#             continue
-#         options = get_possible_options(k, grid)
-#         if len(options) == 0:
-#             return False
-#         for op in options:
-#             grid[k] = op
-#             if solve_part2(grid):
-#                 return True
-#             grid[k] = '.'
-#
-#     # cycle_length = get_cycle_length(grid)
-#     # print(cycle_length)
-#     # if (cycle_length != (width * height) - amt_hashtags):
-#     #     return False
-#     #
-#     # print_grid(grid)
-#     # print()
-#     return True
-#
-# solve_part2(grid)
-# # print_grid(grid)
-# print(f'part 2: {calculate_time(grid)} microseconds\n\n')
 
