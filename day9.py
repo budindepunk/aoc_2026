@@ -57,7 +57,6 @@ NUL = 0
 def neighbor_type(cell: tuple, neig: tuple, grid):
     if neig[0] < 0 or neig[1] < 0 or neig[0] >= width or neig[1] >= height:
         return NEG
-    # if same id -> NEG ?
 
     if grid[neig] == '.':
         return NUL
