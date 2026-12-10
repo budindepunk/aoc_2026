@@ -4,8 +4,6 @@ lines = f.readlines()
 width = len(lines[0].strip())
 height = len(lines)
 
-print(f'width {width} height {height}')
-
 # grid[(cell)] = 'x'
 grid = {}
 
@@ -19,6 +17,11 @@ while y < height:
         grid[cell] = lines[y][x]
         x +=1
     y += 1
+
+print(f'width {width} height {height}')
+amt_hashtags = sum(v == '#' for v in grid.values())
+final_loop_len = (width * height) - amt_hashtags
+print(f'final loop will be of len', final_loop_len)
 
 def print_grid(grid):
     x = 0
@@ -56,6 +59,8 @@ NUL = 0
 def neighbor_type(cell: tuple, neig: tuple, grid):
     if neig[0] < 0 or neig[1] < 0 or neig[0] >= width or neig[1] >= height:
         return NEG
+    # if same id -> NEG ?
+
     if grid[neig] == '.':
         return NUL
     if grid[neig] == '#':
@@ -85,130 +90,6 @@ def neighbor_type(cell: tuple, neig: tuple, grid):
         if grid[neig] == '-' or grid[neig] == 'J' or grid[neig] == 'L':
             return NEG
 
-# i need at least two positive OR two negative to solve the cell
-def try_solve(cell, grid) -> bool:
-    t = neighbor_type(cell, (cell[0], cell[1] - 1), grid)
-    r = neighbor_type(cell, (cell[0] + 1, cell[1]), grid)
-    b = neighbor_type(cell, (cell[0], cell[1] + 1), grid)
-    l = neighbor_type(cell, (cell[0] - 1, cell[1]), grid)
-    # |
-    if (t == POS and b == POS) or (r == NEG and l == NEG):
-        grid[cell] = '|'
-        return True
-    # -
-    if (t == NEG and b == NEG) or (r == POS and l == POS):
-        grid[cell] = '-'
-        return True
-    # J
-    if (t == POS and l == POS) or (b == NEG and r == NEG):
-        grid[cell] = 'J'
-        return True
-    # L
-    if (t == POS and r == POS) or (b == NEG and l == NEG):
-        grid[cell] = 'L'
-        return True
-    # 7
-    if (b == POS and l == POS) or (t == NEG and r == NEG):
-        grid[cell] = '7'
-        return True
-    # F
-    if (b == POS and r == POS) or (t == NEG and l == NEG):
-        grid[cell] = 'F'
-        return True
-    return False
-
-# cells with at least 2 significant neighbors
-def get_to_solve(grid) -> list:
-    to_solve = []
-    for k, v in grid.items():
-        if v != '.':
-            continue
-        if count_neighbors(k) < 2:
-            continue
-        to_solve.append(k)
-    return to_solve
-
-# solve
-def solve_part1(grid):
-    while True:
-        to_solve = get_to_solve(grid)
-        n0 = len(to_solve)
-        # print(f'to solve has: {n0} items')
-        for i in range(len(to_solve)):
-            try_solve(to_solve[i], grid)
-        to_solve = get_to_solve(grid)
-        n1 = len(to_solve)
-        if n0 == n1:
-            break
-    return
-
-# solve_part1(grid)
-# print_grid(grid)
-
-# calculate time
-costs = {
-        '|': 2,
-        '-': 3,
-        'F': 5,
-        '7': 7,
-        'L': 11,
-        'J': 13,
-    }
-
-def calculate_time(grid):
-    total = 0
-    for k, v in grid.items():
-        if v == '#' or v == '.':
-            continue
-        factor = 1 + k[1] + (k[0] * 1000)
-        total += factor * costs[v]
-    return(total)
-
-solve_part1(grid)
-print_grid(grid)
-print(f'part 1: {calculate_time(grid)} microseconds\n\n')
-# part 2: add parts to make the circuit a closed loop.
-# start top left corner, pick a direction,
-# if i've been here before:
-# 1) if it's not start_point, backtrack
-# 2) if it's start_point:
-#   1) check there are not '.'. if there are, backtrack
-#   2) if not, done! (verify?)
-# if i hit '.':
-# 1) try_solve(cell). if not,
-# 2) get_possible_options(cell) -> if no possible options, backtrack
-# 3) for each in possible_options, move on
-
-# sherlock holmes
-def get_possible_options(cell, grid) -> set:
-    all_options = set(['F', '7', 'L', 'J', '|', '-'])
-    impossible_options = set()
-    t = neighbor_type(cell, (cell[0], cell[1] - 1), grid)
-    r = neighbor_type(cell, (cell[0] + 1, cell[1]), grid)
-    b = neighbor_type(cell, (cell[0], cell[1] + 1), grid)
-    l = neighbor_type(cell, (cell[0] - 1, cell[1]), grid)
-
-    if t == NEG:
-        impossible_options.update(['L', 'J', '|'])
-    if r == NEG:
-        impossible_options.update(['L', '-', 'F'])
-    if b == NEG:
-        impossible_options.update(['F', '7', '|'])
-    if l == NEG:
-        impossible_options.update(['7', '-', 'J'])
-
-    if t == POS:
-        impossible_options.update(['7', '-', 'F'])
-    if r == POS:
-        impossible_options.update(['7', '|', 'J'])
-    if b == POS:
-        impossible_options.update(['J', '-', 'L'])
-    if l == POS:
-        impossible_options.update(['L', '|', 'F'])
-
-    possible_options = all_options - impossible_options
-    return possible_options
-
 def came_from_direction(curr, prev):
     if prev == (curr[0], curr[1] + 1):
         return 'b'
@@ -229,9 +110,24 @@ def go_dir(curr: tuple, dir) -> tuple:
     if dir == 'l':
         return (curr[0] - 1, curr[1])
 
-def get_cycle_length(grid):
-    curr = (0, 0)
-    prev = (0, 1)
+# if a cell doesnt have two pos neighbors, its not in a loop
+def get_positive_neighbors(cell, grid) -> list:
+    ret = []
+    if (neighbor_type(cell, (cell[0], cell[1] - 1), grid) == POS):
+        ret.append((cell[0], cell[1] - 1)) # top
+    if (neighbor_type(cell, (cell[0] + 1, cell[1]), grid) == POS):
+        ret.append((cell[0] + 1, cell[1])) # right
+    if (neighbor_type(cell, (cell[0], cell[1] + 1), grid) == POS):
+        ret.append((cell[0], cell[1] + 1)) # bottom
+    if (neighbor_type(cell, (cell[0] - 1, cell[1]), grid) == POS):
+        ret.append((cell[0] - 1, cell[1])) # left
+    return ret
+
+def get_cycle_length(curr, grid):
+    pos_neighs = get_positive_neighbors(curr, grid)
+    if len(pos_neighs) == 0:
+        return 0
+    prev = pos_neighs[0] # choose one
     seen = set()
     while curr not in seen:
         seen.add(curr)
@@ -273,32 +169,136 @@ def get_cycle_length(grid):
                 curr = go_dir(curr, 'l')
     return len(seen)
 
-amt_hashtags = sum(v == '#' for v in grid.values())
-print('hashtags:', amt_hashtags)
+# sherlock holmes
+def get_possible_options(cell, grid) -> set:
+    all_options = set(['F', '7', 'L', 'J', '|', '-'])
+    impossible_options = set()
+    t = neighbor_type(cell, (cell[0], cell[1] - 1), grid)
+    r = neighbor_type(cell, (cell[0] + 1, cell[1]), grid)
+    b = neighbor_type(cell, (cell[0], cell[1] + 1), grid)
+    l = neighbor_type(cell, (cell[0] - 1, cell[1]), grid)
 
-def solve_part2(grid):
+    if t == NEG:
+        impossible_options.update(['L', 'J', '|'])
+    if r == NEG:
+        impossible_options.update(['L', '-', 'F'])
+    if b == NEG:
+        impossible_options.update(['F', '7', '|'])
+    if l == NEG:
+        impossible_options.update(['7', '-', 'J'])
+
+    if t == POS:
+        impossible_options.update(['7', '-', 'F'])
+    if r == POS:
+        impossible_options.update(['7', '|', 'J'])
+    if b == POS:
+        impossible_options.update(['J', '-', 'L'])
+    if l == POS:
+        impossible_options.update(['L', '|', 'F'])
+
+    possible_options = all_options - impossible_options
+
+    # also rule out whichever would create a loop
+    for op in possible_options:
+        grid[cell] = op
+        cycle_len = get_cycle_length(cell, grid)
+        if (cycle_len != 0):
+            if (cycle_len != final_loop_len):
+                impossible_options.add(op)
+    # undo it just in case
+    grid[cell] = '.'
+
+    possible_options = possible_options - impossible_options
+    return possible_options
+
+# if only one possible option, fill
+def try_solve(cell, grid) -> bool:
+    ops = get_possible_options(cell, grid)
+    if len(ops) == 1:
+        grid[cell] = ops.pop()
+        return True
+    return False
+
+# cells with at least 2 significant neighbors
+def get_knowable(grid) -> list:
+    to_solve = []
     for k, v in grid.items():
         if v != '.':
             continue
-        options = get_possible_options(k, grid)
-        if len(options) == 0:
-            return False
-        for op in options:
-            grid[k] = op
-            if solve_part2(grid):
-                return True
-            grid[k] = '.'
+        if count_neighbors(k) < 2:
+            continue
+        to_solve.append(k)
+    return to_solve
 
-    # cycle_length = get_cycle_length(grid)
-    # print(cycle_length)
-    # if (cycle_length != (width * height) - amt_hashtags):
-    #     return False
-    #
-    # print_grid(grid)
-    # print()
-    return True
+# solve
+def solve_part1(grid):
+    while True:
+        to_solve = get_knowable(grid)
+        n0 = len(to_solve)
+        # print(f'to solve has: {n0} items')
+        for i in range(len(to_solve)):
+            try_solve(to_solve[i], grid)
+        to_solve = get_knowable(grid)
+        n1 = len(to_solve)
+        if n0 == n1:
+            break
+    return
 
-solve_part2(grid)
+# solve_part1(grid)
 # print_grid(grid)
+
+# calculate time
+costs = {
+        '|': 2,
+        '-': 3,
+        'F': 5,
+        '7': 7,
+        'L': 11,
+        'J': 13,
+    }
+
+def calculate_time(grid):
+    total = 0
+    for k, v in grid.items():
+        if v == '#' or v == '.':
+            continue
+        factor = 1 + k[1] + (k[0] * 1000)
+        total += factor * costs[v]
+    return(total)
+
+solve_part1(grid)
+print_grid(grid)
+print(f'part 1: {calculate_time(grid)} microseconds\n\n')
+
+
+print('(1, 1) is in a grid of len', get_cycle_length((1,1), grid))
+print('(2, 1) is in a grid of len', get_cycle_length((2,1), grid))
+print('(0, 3) is in a grid of len', get_cycle_length((0,3), grid))
+
+
+# def solve_part2(grid):
+#     for k, v in grid.items():
+#         if v != '.':
+#             continue
+#         options = get_possible_options(k, grid)
+#         if len(options) == 0:
+#             return False
+#         for op in options:
+#             grid[k] = op
+#             if solve_part2(grid):
+#                 return True
+#             grid[k] = '.'
+#
+#     # cycle_length = get_cycle_length(grid)
+#     # print(cycle_length)
+#     # if (cycle_length != (width * height) - amt_hashtags):
+#     #     return False
+#     #
+#     # print_grid(grid)
+#     # print()
+#     return True
+#
+# solve_part2(grid)
+# # print_grid(grid)
 # print(f'part 2: {calculate_time(grid)} microseconds\n\n')
 
