@@ -169,6 +169,13 @@ def get_cycle_length(curr, grid):
                 curr = go_dir(curr, 'l')
     return len(seen)
 
+def are_there_bad_loops(grid):
+    for k, v in grid.items():
+        c = get_cycle_length(k, grid)
+        if c != 0 or (c != 0 and c != final_loop_len):
+            return True
+    return False
+
 # sherlock holmes
 def get_possible_options(cell, grid) -> set:
     all_options = set(['F', '7', 'L', 'J', '|', '-'])
@@ -198,13 +205,24 @@ def get_possible_options(cell, grid) -> set:
 
     possible_options = all_options - impossible_options
 
-    # also rule out whichever would create a loop
+    # also rule out whichever would create a loop,
+    # or force a loop in the next round?
+    old_knowable = get_knowable(grid)
     for op in possible_options:
         grid[cell] = op
         cycle_len = get_cycle_length(cell, grid)
+        # creates a loop now?
         if (cycle_len != 0):
             if (cycle_len != final_loop_len):
                 impossible_options.add(op)
+        # creates a loop soon?
+        # new_knowable = get_knowable(grid)
+        # new_knowable = new_knowable - old_knowable
+        # for i in new_knowable:
+        #     if (try_solve(i, grid)):
+        #         if (are_there_bad_loops(grid)):
+        #             impossible_options.add(op)
+
     # undo it just in case
     grid[cell] = '.'
 
@@ -220,14 +238,14 @@ def try_solve(cell, grid) -> bool:
     return False
 
 # cells with at least 2 significant neighbors
-def get_knowable(grid) -> list:
-    to_solve = []
+def get_knowable(grid) -> set:
+    to_solve = set()
     for k, v in grid.items():
         if v != '.':
             continue
         if count_neighbors(k) < 2:
             continue
-        to_solve.append(k)
+        to_solve.add(k)
     return to_solve
 
 # solve
@@ -236,8 +254,8 @@ def solve_part1(grid):
         to_solve = get_knowable(grid)
         n0 = len(to_solve)
         # print(f'to solve has: {n0} items')
-        for i in range(len(to_solve)):
-            try_solve(to_solve[i], grid)
+        for i in to_solve:
+            try_solve(i, grid)
         to_solve = get_knowable(grid)
         n1 = len(to_solve)
         if n0 == n1:
@@ -270,10 +288,11 @@ solve_part1(grid)
 print_grid(grid)
 print(f'part 1: {calculate_time(grid)} microseconds\n\n')
 
+# print(are_there_bad_loops(grid))
 
-print('(1, 1) is in a grid of len', get_cycle_length((1,1), grid))
-print('(2, 1) is in a grid of len', get_cycle_length((2,1), grid))
-print('(0, 3) is in a grid of len', get_cycle_length((0,3), grid))
+# print('(1, 1) is in a grid of len', get_cycle_length((1,1), grid))
+# print('(2, 1) is in a grid of len', get_cycle_length((2,1), grid))
+# print('(0, 3) is in a grid of len', get_cycle_length((0,3), grid))
 
 
 # def solve_part2(grid):
