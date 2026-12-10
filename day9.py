@@ -34,9 +34,7 @@ def print_grid(grid):
         print(print_line)
         x += 1
 
-# count significant neighbors
-# x and y are flipped here but it works
-# DON'T TOUCH
+# i can probably remove this one if i replace it in get_knowable
 def count_neighbors(cell: tuple):
     count = 0
     x, y = cell[0], cell[1]
@@ -231,20 +229,17 @@ def get_possible_options(cell, grid) -> set:
         if (cycle_len != 0):
             if (cycle_len != final_loop_len):
                 impossible_options.add(op)
-                # ill never be here with more than 2 possible options. if one is out, leave
                 break
         # does it force any other loops to be created in the next round?
         new_knowable = get_knowable(grid)
         new_solvable = get_solvable(new_knowable)
         for i in new_solvable:
             if (try_solve(i, grid)):
-                #if (are_there_bad_loops(grid)):
-                c2 = get_cycle_length(i, grid)
-                if c2 != 0:
-                    if c2 != final_loop_len:
+                cycle_len = get_cycle_length(i, grid)
+                if cycle_len != 0:
+                    if cycle_len != final_loop_len:
                         impossible_options.add(op)
             grid[i] = '.'
-
     # undo it just in case
     grid[cell] = '.'
 
@@ -261,14 +256,14 @@ def try_solve(cell, grid) -> bool:
 
 # cells with at least 2 significant neighbors
 def get_knowable(grid) -> set:
-    to_solve = set()
+    knowable = set()
     for k, v in grid.items():
         if v != '.':
             continue
         if count_neighbors(k) < 2:
             continue
-        to_solve.add(k)
-    return to_solve
+        knowable.add(k)
+    return knowable
 
 def get_solvable(knowable: set) -> set:
     solvable = set()
@@ -283,9 +278,7 @@ def get_solvable(knowable: set) -> set:
 def solve_part1(grid):
     while True:
         to_solve = get_knowable(grid)
-        # print('tosolve', to_solve)
         n0 = len(to_solve)
-        # print(f'to solve has: {n0} items')
         for i in to_solve:
             try_solve(i, grid)
         to_solve = get_knowable(grid)
@@ -293,9 +286,6 @@ def solve_part1(grid):
         if n0 == n1:
             break
     return
-
-# solve_part1(grid)
-# print_grid(grid)
 
 # calculate time
 costs = {
@@ -319,6 +309,4 @@ def calculate_time(grid):
 solve_part1(grid)
 # print_grid(grid)
 print('are there bad loops?', are_there_bad_loops(grid))
-
-print(f'part 1: {calculate_time(grid)} microseconds\n\n')
-
+print(f'part 1: {calculate_time(grid)} microseconds')
