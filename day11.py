@@ -115,8 +115,8 @@ def part2(reversed_instructions, options):
                 new_ops.add((new_start, new_end))
         new_ops = {(a, b) for a, b in new_ops if b > a}
         if len(step) == 9 and len(new_ops) < 10_000:
-            new_ops = merge_forever(new_ops)
-            #new_ops = new_merge(list(sorted(new_ops)))
+            #new_ops = merge_forever(new_ops)
+            new_ops = new_merge(list(sorted(new_ops)))
         options = new_ops
     return options # intervals, not merged
 
@@ -200,11 +200,11 @@ print('part 2 nb intervals after merge ->', len(merged))
 print('part 2 ->', sum(bb - aa for aa, bb in merged))
 
 
-test = {(1, 2), (3, 7), (6, 8), (7, 8), (10, 12), (11, 15)}
-print('test: amount intervals unmerged:', len(test))
-test_merged = new_merge(list(sorted(test)))
-print('test: amount intervals merged:', len(test_merged))
-print(test_merged)
+# test = {(1, 2), (3, 7), (6, 8), (7, 8), (10, 12), (11, 15)}
+# print('test: amount intervals unmerged:', len(test))
+# test_merged = new_merge(list(sorted(test)))
+# print('test: amount intervals merged:', len(test_merged))
+# print(test_merged)
 
 # with new_merge
 # part 2 nb intervals unmerged -> 185048
