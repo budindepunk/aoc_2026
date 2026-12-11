@@ -26,68 +26,6 @@ print('part1', part1(acc, instructions))
 
 # part 2
 
-def merge(intervals):
-    if len(intervals) == 1:
-        return intervals
-    intervals = sorted(intervals)
-    new_intervals = set()
-    removed = set()
-    for k in range(len(intervals)):
-        for l in range(k + 1, len(intervals)):
-            i = intervals[k]
-            j = intervals[l]
-            if j in removed or i in removed:
-                continue
-            # i is exactly j -> copy one of them
-            if i == j:
-                # print('B:', i, j)
-                new_intervals.add(i)
-                continue
-            # i is completely inside j -> copy only j
-            if i[0] >= j[0] and i[1] <= j[1]:
-                # print('C:', i, j)
-                new_intervals.add(j)
-                removed.add(i)
-                continue
-            # j is completely inside i -> copy only i
-            if j[0] >= i[0] and j[1] <= i[1]:
-                # print('D:', i, j)
-                new_intervals.add(i)
-                removed.add(j)
-                continue
-            # i starts before j starts, ends before j ends -> copy from i[0] to j[1]
-            if (i[0] < j[0] and i[1] <= j[1]) and i[1] >= j[0]:
-                # print('E:', i, j, '->', (i[0], j[1]))
-                new_intervals.add((i[0], j[1]))
-                removed.update([i, j])
-                continue
-            # i starts after j start, i ends after j ends -> copy from j[0] to i[1]
-            if (i[0] > j[0] and i[1] >= j[1]) and i[1] <= j[0]:
-                # print('F:', i, j, '->', (j[0], i[1]))
-                new_intervals.add((j[0], i[1]))
-                removed.update([i, j])
-                continue
-            # i starts and ends before j starts -> copy both
-            if i[1] < j[0] or j[1] < i[0]:
-                # print('A:', i, j)
-                new_intervals.add(i)
-                new_intervals.add(j)
-                continue
-
-            raise Exception()
-    new_intervals = new_intervals - removed
-    return new_intervals
-
-def merge_forever(intervals):
-    n = len(intervals)
-    merged = merge(intervals)
-    while n != len(merged):
-        n = len(merged)
-        merged = merge(merged)
-    return merged
-
-
-
 # process rules - flip
 def part2(reversed_instructions, options):
     for i, step in enumerate(reversed_instructions):
@@ -199,7 +137,6 @@ merged = new_merge(list(sorted(a)))
 print('part 2 nb intervals after merge ->', len(merged))
 print('part 2 ->', sum(bb - aa for aa, bb in merged))
 
-
 # test = {(1, 2), (3, 7), (6, 8), (7, 8), (10, 12), (11, 15)}
 # print('test: amount intervals unmerged:', len(test))
 # test_merged = new_merge(list(sorted(test)))
@@ -210,6 +147,5 @@ print('part 2 ->', sum(bb - aa for aa, bb in merged))
 # part 2 nb intervals unmerged -> 185048
 # part 2 nb intervals after merge -> 185032
 # part 2 -> 242697312383376 TOO HIGH
-
 
 # with merge_forever takes forever and doesnt do it
