@@ -115,7 +115,8 @@ def part2(reversed_instructions, options):
                 new_ops.add((new_start, new_end))
         new_ops = {(a, b) for a, b in new_ops if b > a}
         if len(step) == 9 and len(new_ops) < 10_000:
-            new_ops = merge_forever(new_ops)
+            #new_ops = merge_forever(new_ops)
+            new_ops = new_merge(list(sorted(new_ops)))
         options = new_ops
     return options # intervals, not merged
 
@@ -139,30 +140,31 @@ def compare(i, j):
             return 0
 
 def new_merge(intervals):
-    done = []
+    # done = []
     i = 0
-    while i < len(intervals) - 1:
+    while i < len(intervals) - 1: # while c is not 0? only cases when i dont care about i anymore
         # compare each with the next one
         c = compare(intervals[i], intervals[i+1])
         if not c:
-            done.append(intervals[i])
+            # done.append(intervals[i])
             # they both stay. move on
             i += 1
-            continue
         elif c == 1:
-            done.append(intervals[i])
-            # skip the next one (j), it was eaten
-            i += 2
-            continue
+            # done.append(intervals[i])
+            # skip the next one (j), it was eaten. how to skip it?
+            intervals.remove(intervals[i+1])
+            i += 1
         elif c == 2:
             # append nothing, j contains i and i is discarded
+            intervals.remove(intervals[i])
             i += 1
-            continue
         elif c == 3:
             # they are fused
-            done.append((intervals[i][0], intervals[i+1][1]))
-            i += 1 # this is wrong, because this new one might merge with the next one etc.
-    return done
+            intervals[i] = (intervals[i][0], intervals[i+1][1])
+            intervals.remove(intervals[i+1])
+            i += 1
+            # don't skip anything, check again
+    return intervals
 
 example_correct = {412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447, 448, 449, 450, 455, 456, 459,
                    460, 463, 464, 469, 470, 471, 472, 477, 478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507}
@@ -172,14 +174,18 @@ options.add((2026, 2027))
 a = part2(reversed_instructions, options)
 print('part 2 nb intervals unmerged ->', len(a)) # intervals, not merged
 
+# print(sorted(a))
 merged = new_merge(list(sorted(a)))
-
-#merged = list(sorted(merge_forever(a)))
+# print(merged)
+# merged = list(sorted(merge_forever(a)))
 
 # print(merged)
 print('part 2 nb intervals after merge ->', len(merged))
 print('part 2 ->', sum(bb - aa for aa, bb in merged))
 
-#
-# for item in part2:
-#     print(list(range(*item)))
+
+# with new_merge
+# part 2 nb intervals after merge -> 185032
+# part 2 -> 242697312383376 TOO HIGH
+
+# with merge_forever takes forever and doesnt do it
