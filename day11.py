@@ -25,61 +25,161 @@ def part1(acc, instructions):
 print('part1', part1(acc, instructions))
 
 # part 2
+
+def merge(intervals):
+    if len(intervals) == 1:
+        return intervals
+    intervals = sorted(intervals)
+    new_intervals = set()
+    removed = set()
+    for k in range(len(intervals)):
+        for l in range(k + 1, len(intervals)):
+            i = intervals[k]
+            j = intervals[l]
+            if j in removed or i in removed:
+                continue
+            # i is exactly j -> copy one of them
+            if i == j:
+                # print('B:', i, j)
+                new_intervals.add(i)
+                continue
+            # i is completely inside j -> copy only j
+            if i[0] >= j[0] and i[1] <= j[1]:
+                # print('C:', i, j)
+                new_intervals.add(j)
+                removed.add(i)
+                continue
+            # j is completely inside i -> copy only i
+            if j[0] >= i[0] and j[1] <= i[1]:
+                # print('D:', i, j)
+                new_intervals.add(i)
+                removed.add(j)
+                continue
+            # i starts before j starts, ends before j ends -> copy from i[0] to j[1]
+            if (i[0] < j[0] and i[1] <= j[1]) and i[1] >= j[0]:
+                # print('E:', i, j, '->', (i[0], j[1]))
+                new_intervals.add((i[0], j[1]))
+                removed.update([i, j])
+                continue
+            # i starts after j start, i ends after j ends -> copy from j[0] to i[1]
+            if (i[0] > j[0] and i[1] >= j[1]) and i[1] <= j[0]:
+                # print('F:', i, j, '->', (j[0], i[1]))
+                new_intervals.add((j[0], i[1]))
+                removed.update([i, j])
+                continue
+            # i starts and ends before j starts -> copy both
+            if i[1] < j[0] or j[1] < i[0]:
+                # print('A:', i, j)
+                new_intervals.add(i)
+                new_intervals.add(j)
+                continue
+
+            raise Exception()
+    new_intervals = new_intervals - removed
+    return new_intervals
+
+def merge_forever(intervals):
+    n = len(intervals)
+    merged = merge(intervals)
+    while n != len(merged):
+        n = len(merged)
+        merged = merge(merged)
+    return merged
+
 reversed_instructions = list(reversed(instructions))
 
-options = set()
-options.add(2026)
 
 # process rules - flip
-print(len(reversed_instructions))
-for i, step in enumerate(reversed_instructions):
-    #print(step)
-    new_ops = []
-    #print(options, step)
-    # print(i, len(options))
-    for acc in options:
-        #acc = options.pop()
-        # apply rule
-        new = acc
-        if step[3] == '+':
-            new -= int(step[4])
-        if step[3] == '-':
-            new = int(step[2]) - acc
-        #print('    ', acc, new)
-        if len(step) == 9:
-            #print('found a condition')
-            if step[-2] == '<':
-                if new < int(step[-1]):
-                    #print(f'{new} is smaller than {int(step[-1])}. appending {new}')
-                    new_ops.append(new)
-                if acc >= int(step[-1]):
-                    new_ops.append(acc)
-            if step[-2] == '>':
-                if new > int(step[-1]):
-                    #print(f'{new} is smaller than {int(step[-1])}. appending {new}')
-                    new_ops.append(new)
-                if acc <= int(step[-1]):
-                    new_ops.append(acc)
-        else:
-            new_ops.append(new)
-    new_ops = set(new_ops)
-    #print('  ->', new_ops, {x: part1(x, instructions[instructions.index(step):]) for x in new_ops})
-    #print()
-    options = new_ops
-    #print(options)
+def part2(reversed_instructions, options):
+    for i, step in enumerate(reversed_instructions):
+        new_ops = set()
+        print(i, len(options), step)
+        for start, end in options:
+            # apply rule
+            if step[3] == '+':
+                new_start = start - int(step[4])
+                new_end = end - int(step[4])
+            if step[3] == '-':
+                new_start = int(step[2]) - end + 1
+                new_end = int(step[2]) - start + 1
+            #print('    ', acc, new)
+            if len(step) == 9:
+                a = int(step[-1])
+                if step[-2] == '<':
+                    new_ops.add((new_start, min(new_end, a + 1)))
+                    new_ops.add((max(a, start), end))
+                if step[-2] == '>':
+                    new_ops.add((max(a, new_start), new_end))
+                    new_ops.add((start, min(end, a + 1)))
+            else:
+                new_ops.add((new_start, new_end))
+        new_ops = {(a, b) for a, b in new_ops if b > a}
+        if len(step) == 9 and len(new_ops) < 10_000:
+            new_ops = merge_forever(new_ops)
+        options = new_ops
+    return options # intervals, not merged
 
-print('part2', len(options))
-print(options)
+##################################
+###        CHECK THIS         ####
+##################################
+
+def compare(i, j):
+    # sorted by first coord
+    if i == j:
+        return 1 # the same exactly -> keep just one
+    if i[0] == j[0]:
+        if i[1] > j[1]: # i contains j -> keep i
+            return 1
+        if i[1] < j[1]: # j contains i -> keep j
+            return 2
+    if i[0] < j[0]:
+        if i[1] >= j[0]: # fuse them -> i[0], j[1]
+            return 3
+        if i[1] < j[0]: # no overlap -> keep both
+            return 0
+
+def new_merge(intervals):
+    done = []
+    i = 0
+    while i < len(intervals) - 1:
+        # compare each with the next one
+        c = compare(intervals[i], intervals[i+1])
+        if not c:
+            done.append(intervals[i])
+            # they both stay. move on
+            i += 1
+            continue
+        elif c == 1:
+            done.append(intervals[i])
+            # skip the next one (j), it was eaten
+            i += 2
+            continue
+        elif c == 2:
+            # append nothing, j contains i and i is discarded
+            i += 1
+            continue
+        elif c == 3:
+            # they are fused
+            done.append((intervals[i][0], intervals[i+1][1]))
+            i += 1 # this is wrong, because this new one might merge with the next one etc.
+    return done
 
 example_correct = {412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447, 448, 449, 450, 455, 456, 459,
                    460, 463, 464, 469, 470, 471, 472, 477, 478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507}
+options = set()
+options.add((2026, 2027))
 
-print(example_correct == options)
-#for i in options:
-#    print(i, ':', part1(i, instructions))
-# keep = set()
-# for i in options:
-#     if part1(i) == 2026:
-#         keep.add(i)
+a = part2(reversed_instructions, options)
+print('part 2 nb intervals unmerged ->', len(a)) # intervals, not merged
+
+merged = new_merge(list(sorted(a)))
+
+#merged = list(sorted(merge_forever(a)))
+
+# print(merged)
+print('part 2 nb intervals after merge ->', len(merged))
+print('part 2 ->', sum(bb - aa for aa, bb in merged))
+
 #
-# print(len(keep))
+# for item in part2:
+#     print(list(range(*item)))
