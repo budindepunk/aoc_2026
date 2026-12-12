@@ -52,9 +52,7 @@ def part2(reversed_instructions, options):
             else:
                 new_ops.add((new_start, new_end))
         new_ops = {(a, b) for a, b in new_ops if b > a}
-        if len(step) == 9 and len(new_ops) < 10_000:
-            #new_ops = merge_forever(new_ops)
-            new_ops = new_merge(list(sorted(new_ops)))
+        new_ops = new_merge(list(sorted(new_ops))) # i can do it always. doesnt matter
         options = new_ops
     return options # intervals, not merged
 
@@ -116,7 +114,7 @@ def new_merge(intervals):
     return intervals
 
 
-
+original_instructions = instructions
 reversed_instructions = list(reversed(instructions))
 
 example_correct = {412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447, 448, 449, 450, 455, 456, 459,
@@ -127,11 +125,9 @@ options.add((2026, 2027))
 a = part2(reversed_instructions, options)
 print('part 2 nb intervals unmerged ->', len(a)) # intervals, not merged
 
-
-# print(sorted(a))
+print(a)
 merged = new_merge(list(sorted(a)))
 # print(merged)
-# merged = list(sorted(merge_forever(a)))
 
 # print(merged)
 print('part 2 nb intervals after merge ->', len(merged))
@@ -148,4 +144,4 @@ print('part 2 ->', sum(bb - aa for aa, bb in merged))
 # part 2 nb intervals after merge -> 185032
 # part 2 -> 242697312383376 TOO HIGH
 
-# with merge_forever takes forever and doesnt do it
+print(part1(109145000111532, original_instructions)) # !!!! im getting nunbers that dont resolve to 2026!!

@@ -13,16 +13,27 @@ def check(n, string):
     return True
 
 superline = ''
+lines = []
+
 with open('day4_input', 'r') as f:
     for line in f:
+        lines.append(line.strip())
         superline = superline + line.strip('\n')
 
-# part 1: do this for each line in input
-# part 2: create superline from input and do it once
-total = 0
+# part 1: check each line in input
+part1 = 0
+for line in lines:
+    for n in range(1, len(line) + 1):
+        if (check(n, line)):
+            part1 += n
+            break
+
+# part 2: create superline from input and check once
+part2 = 0
 for n in range(1, len(superline) + 1):
     if (check(n, superline)):
-        total += n
+        part2 += n
         break
 
-print(total)
+print('part 1:', part1)
+print('part 2:', part2)
