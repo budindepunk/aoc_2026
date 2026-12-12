@@ -4,6 +4,8 @@ lines = f.readlines()
 width = len(lines[0].strip())
 height = len(lines)
 
+print(f'width {width} height {height}')
+
 # grid[(cell)] = 'x'
 grid = {}
 
@@ -18,11 +20,6 @@ while y < height:
         x +=1
     y += 1
 
-print(f'width {width} height {height}')
-amt_hashtags = sum(v == '#' for v in grid.values())
-final_loop_len = (width * height) - amt_hashtags
-print(f'final loop will be of len', final_loop_len)
-
 def print_grid(grid):
     x = 0
     while x < height:
@@ -34,7 +31,9 @@ def print_grid(grid):
         print(print_line)
         x += 1
 
-# i can probably remove this one if i replace it in get_knowable
+# count significant neighbors
+# x and y are flipped here but it works
+# DON'T TOUCH
 def count_neighbors(cell: tuple):
     count = 0
     x, y = cell[0], cell[1]
@@ -54,10 +53,9 @@ POS = 1
 NEG = 2
 NUL = 0
 
-def neighbor_type(cell: tuple, neig: tuple, grid):
+def neighbor_type(cell: tuple, neig: tuple):
     if neig[0] < 0 or neig[1] < 0 or neig[0] >= width or neig[1] >= height:
         return NEG
-
     if grid[neig] == '.':
         return NUL
     if grid[neig] == '#':
@@ -87,204 +85,53 @@ def neighbor_type(cell: tuple, neig: tuple, grid):
         if grid[neig] == '-' or grid[neig] == 'J' or grid[neig] == 'L':
             return NEG
 
-def came_from_direction(curr, prev):
-    if prev == (curr[0], curr[1] + 1):
-        return 'b'
-    if prev == (curr[0], curr[1] - 1):
-        return 't'
-    if prev == (curr[0] - 1, curr[1]):
-        return 'l'
-    if prev == (curr[0] + 1, curr[1]):
-        return 'r'
-
-def go_dir(curr: tuple, dir) -> tuple:
-    if dir == 't':
-        return (curr[0], curr[1] - 1)
-    if dir == 'b':
-        return (curr[0], curr[1] + 1)
-    if dir == 'r':
-        return (curr[0] + 1, curr[1])
-    if dir == 'l':
-        return (curr[0] - 1, curr[1])
-
-# if a cell doesnt have two pos neighbors, its not in a loop
-def get_positive_neighbors(cell, grid) -> list:
-    ret = []
-    if (neighbor_type(cell, (cell[0], cell[1] - 1), grid) == POS):
-        ret.append((cell[0], cell[1] - 1)) # top
-    if (neighbor_type(cell, (cell[0] + 1, cell[1]), grid) == POS):
-        ret.append((cell[0] + 1, cell[1])) # right
-    if (neighbor_type(cell, (cell[0], cell[1] + 1), grid) == POS):
-        ret.append((cell[0], cell[1] + 1)) # bottom
-    if (neighbor_type(cell, (cell[0] - 1, cell[1]), grid) == POS):
-        ret.append((cell[0] - 1, cell[1])) # left
-    return ret
-
-def get_negative_neighbors(cell, grid) -> list:
-    ret = []
-    if (neighbor_type(cell, (cell[0], cell[1] - 1), grid) == NEG):
-        ret.append((cell[0], cell[1] - 1)) # top
-    if (neighbor_type(cell, (cell[0] + 1, cell[1]), grid) == NEG):
-        ret.append((cell[0] + 1, cell[1])) # right
-    if (neighbor_type(cell, (cell[0], cell[1] + 1), grid) == NEG):
-        ret.append((cell[0], cell[1] + 1)) # bottom
-    if (neighbor_type(cell, (cell[0] - 1, cell[1]), grid) == NEG):
-        ret.append((cell[0] - 1, cell[1])) # left
-    return ret
-
-def get_cycle_length(curr, grid):
-    pos_neighs = get_positive_neighbors(curr, grid)
-    if len(pos_neighs) == 0:
-        return 0
-    prev = pos_neighs[0] # choose one
-    seen = set()
-    while curr not in seen:
-        seen.add(curr)
-        dir = grid[curr]
-        came_from = came_from_direction(curr, prev)
-        prev = curr
-        #print(curr, prev, dir, came_from)
-        if dir == '.':
-            return 0
-        if dir == '7':
-            if came_from == 'l':
-                curr = go_dir(curr, 'b')
-            if came_from == 'b':
-                curr = go_dir(curr, 'l')
-        if dir == 'F':
-            if came_from == 'r':
-                curr = go_dir(curr, 'b')
-            if came_from == 'b':
-                curr = go_dir(curr, 'r')
-        if dir == 'J':
-            if came_from == 'l':
-                curr = go_dir(curr, 't')
-            if came_from == 't':
-                curr = go_dir(curr, 'l')
-        if dir == 'L':
-            if came_from == 'r':
-                curr = go_dir(curr, 't')
-            if came_from == 't':
-                curr = go_dir(curr, 'r')
-        if dir == '|':
-            if came_from == 't':
-                curr = go_dir(curr, 'b')
-            if came_from == 'b':
-                curr = go_dir(curr, 't')
-        if dir == '-':
-            if came_from == 'l':
-                curr = go_dir(curr, 'r')
-            if came_from == 'r':
-                curr = go_dir(curr, 'l')
-    return len(seen)
-
-def are_there_bad_loops(grid):
-    for k, v in grid.items():
-        c = get_cycle_length(k, grid)
-        if c != 0:
-            if c == final_loop_len:
-                return False
-            print('one loop of len', c)
-            return True
-    return False
-
-# sherlock holmes
-def get_possible_options(cell, grid) -> set:
-    all_options = set(['F', '7', 'L', 'J', '|', '-'])
-    impossible_options = set()
-    t = neighbor_type(cell, (cell[0], cell[1] - 1), grid)
-    r = neighbor_type(cell, (cell[0] + 1, cell[1]), grid)
-    b = neighbor_type(cell, (cell[0], cell[1] + 1), grid)
-    l = neighbor_type(cell, (cell[0] - 1, cell[1]), grid)
-
-    if t == NEG:
-        impossible_options.update(['L', 'J', '|'])
-    if r == NEG:
-        impossible_options.update(['L', '-', 'F'])
-    if b == NEG:
-        impossible_options.update(['F', '7', '|'])
-    if l == NEG:
-        impossible_options.update(['7', '-', 'J'])
-
-    if t == POS:
-        impossible_options.update(['7', '-', 'F'])
-    if r == POS:
-        impossible_options.update(['7', '|', 'J'])
-    if b == POS:
-        impossible_options.update(['J', '-', 'L'])
-    if l == POS:
-        impossible_options.update(['L', '|', 'F'])
-
-    possible_options = all_options - impossible_options
-    # if its only one, dont continue
-    if len(possible_options) == 1:
-        return possible_options
-
-    # also rule out whichever would create a loop
-    for op in possible_options:
-        grid[cell] = op
-        cycle_len = get_cycle_length(cell, grid)
-        # creates a loop now?
-        if (cycle_len != 0):
-            if (cycle_len != final_loop_len):
-                impossible_options.add(op)
-                break
-        # does it force any other loops to be created in the next round?
-        new_knowable = get_knowable(grid)
-        new_solvable = get_solvable(new_knowable)
-        for i in new_solvable:
-            if (try_solve(i, grid)):
-                cycle_len = get_cycle_length(i, grid)
-                if cycle_len != 0:
-                    if cycle_len != final_loop_len:
-                        impossible_options.add(op)
-            grid[i] = '.'
-    # undo it just in case
-    grid[cell] = '.'
-
-    possible_options = possible_options - impossible_options
-    return possible_options
-
-# if only one possible option, fill
-def try_solve(cell, grid) -> bool:
-    ops = get_possible_options(cell, grid)
-    if len(ops) == 1:
-        grid[cell] = ops.pop()
-        return True
-    return False
+# i need at least two positive OR two negative to solve the cell
+def try_solve(cell):
+    t = neighbor_type(cell, (cell[0], cell[1] - 1))
+    r = neighbor_type(cell, (cell[0] + 1, cell[1]))
+    b = neighbor_type(cell, (cell[0], cell[1] + 1))
+    l = neighbor_type(cell, (cell[0] - 1, cell[1]))
+    # |
+    if (t == POS and b == POS) or (r == NEG and l == NEG):
+        grid[cell] = '|'
+    # -
+    if (t == NEG and b == NEG) or (r == POS and l == POS):
+        grid[cell] = '-'
+    # J
+    if (t == POS and l == POS) or (b == NEG and r == NEG):
+        grid[cell] = 'J'
+    # L
+    if (t == POS and r == POS) or (b == NEG and l == NEG):
+        grid[cell] = 'L'
+    # 7
+    if (b == POS and l == POS) or (t == NEG and r == NEG):
+        grid[cell] = '7'
+    # F
+    if (b == POS and r == POS) or (t == NEG and l == NEG):
+        grid[cell] = 'F'
 
 # cells with at least 2 significant neighbors
-def get_knowable(grid) -> set:
-    knowable = set()
+def get_to_solve(grid) -> list:
+    to_solve = []
     for k, v in grid.items():
         if v != '.':
             continue
         if count_neighbors(k) < 2:
             continue
-        knowable.add(k)
-    return knowable
-
-def get_solvable(knowable: set) -> set:
-    solvable = set()
-    for i in knowable:
-        if len(get_positive_neighbors(i, grid)) >= 2:
-            solvable.add(i)
-        elif len(get_negative_neighbors(i, grid)) >= 2:
-            solvable.add(i)
-    return solvable
+        to_solve.append(k)
+    return to_solve
 
 # solve
-def solve_part1(grid):
-    while True:
-        to_solve = get_knowable(grid)
-        n0 = len(to_solve)
-        for i in to_solve:
-            try_solve(i, grid)
-        to_solve = get_knowable(grid)
-        n1 = len(to_solve)
-        if n0 == n1:
-            break
-    return
+while True:
+    to_solve = get_to_solve(grid)
+    n0 = len(to_solve)
+    # print(f'to solve has: {n0} items')
+    for i in range(len(to_solve)):
+        try_solve(to_solve[i])
+    to_solve = get_to_solve(grid)
+    n1 = len(to_solve)
+    if n0 == n1:
+        break
 
 # calculate time
 costs = {
@@ -305,7 +152,4 @@ def calculate_time(grid):
         total += factor * costs[v]
     return(total)
 
-solve_part1(grid)
-# print_grid(grid)
-print('are there bad loops?', are_there_bad_loops(grid))
 print(f'part 1: {calculate_time(grid)} microseconds')

@@ -1,3 +1,5 @@
+import math
+
 f = open('day8_input', 'r')
 lines = f.readlines()
 
@@ -6,7 +8,6 @@ pass_start = int(lines[1].strip().split(' ')[-1]) - 1 # nth letter is index n-1
 pass_len = int(lines[2].strip().split(' ')[-1])
 
 # part 1
-
 string = seed
 step = 1 # cuántas letras quiero copiar
 while(len(string) < (pass_start + pass_len)):
@@ -25,11 +26,9 @@ while j < pass_len:
     password += string[pass_start + j]
     j += 1
 
-print('password part 1:', password)
+print('part 1:', password)
 
 # part 2
-
-import math
 
 # how many steps would it take to get to desired length or more
 # this is a butchered and ad hoc version of quadratic formula
@@ -57,10 +56,8 @@ def get_next_index(index):
     get_it_from = (req_steps - 1) * 2 - diff
     return get_next_index(get_it_from)
 
-
 pass_start += 100000000000000
 index = pass_start
-
 password = ''
 i = 0
 while i < pass_len:
@@ -68,4 +65,4 @@ while i < pass_len:
     password += letter
     i += 1
 
-print('password part 2:', password)
+print('part 2:', password)
