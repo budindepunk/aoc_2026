@@ -22,16 +22,14 @@ def part1(acc, instructions):
             acc = int(step[2]) - acc
     return acc
 
-print('part1', part1(acc, instructions))
+print('part 1:', part1(acc, instructions))
 
 # part 2
-
-# process rules - flip
+# process rules - bottom to top
 def part2(reversed_instructions, options):
     for i, step in enumerate(reversed_instructions):
         new_ops = set()
-        # print(i, len(options), step)
-        print(i)
+        # print(i, len(options), step) # to know where we are
         for start, end in options:
             # apply rule
             if step[3] == '+':
@@ -113,35 +111,16 @@ def new_merge(intervals):
             # don't skip anything, check again
     return intervals
 
-
-original_instructions = instructions
 reversed_instructions = list(reversed(instructions))
-
-example_correct = {412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447, 448, 449, 450, 455, 456, 459,
-                   460, 463, 464, 469, 470, 471, 472, 477, 478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507}
 options = set()
 options.add((2026, 2027))
-
-a = part2(reversed_instructions, options)
-print('part 2 nb intervals unmerged ->', len(a)) # intervals, not merged
-
-print(a)
-merged = new_merge(list(sorted(a)))
-# print(merged)
-
-# print(merged)
-print('part 2 nb intervals after merge ->', len(merged))
-print('part 2 ->', sum(bb - aa for aa, bb in merged))
-
-# test = {(1, 2), (3, 7), (6, 8), (7, 8), (10, 12), (11, 15)}
-# print('test: amount intervals unmerged:', len(test))
-# test_merged = new_merge(list(sorted(test)))
-# print('test: amount intervals merged:', len(test_merged))
-# print(test_merged)
+result = part2(reversed_instructions, options)
+print('part 2 amount of intervals:', len(result))
+print('part 2:', sum(bb - aa for aa, bb in result))
 
 # with new_merge
-# part 2 nb intervals unmerged -> 185048
-# part 2 nb intervals after merge -> 185032
-# part 2 -> 242697312383376 TOO HIGH
+# part 2 amount of intervals: 185032
+# part 2: 242697312383376  -> -> ->  TOO HIGH!
 
-print(part1(109145000111532, original_instructions)) # !!!! im getting nunbers that dont resolve to 2026!!
+# theory: i'm missing some bizarre case in the merge, therefore
+# keeping same number in more than one interval. but what?

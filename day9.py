@@ -4,8 +4,6 @@ lines = f.readlines()
 width = len(lines[0].strip())
 height = len(lines)
 
-print(f'width {width} height {height}')
-
 # grid[(cell)] = 'x'
 grid = {}
 
@@ -125,7 +123,6 @@ def get_to_solve(grid) -> list:
 while True:
     to_solve = get_to_solve(grid)
     n0 = len(to_solve)
-    # print(f'to solve has: {n0} items')
     for i in range(len(to_solve)):
         try_solve(to_solve[i])
     to_solve = get_to_solve(grid)
