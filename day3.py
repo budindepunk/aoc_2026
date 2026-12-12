@@ -10,7 +10,7 @@ with open('day3_input', 'r') as f:
 width = len(map[0])
 height = len(map)
 
-# part 1
+# part 1: find squares
 count = 0
 for row in range(height - 1):  # rows
     for col in range(width - 1):  # columns
@@ -25,9 +25,9 @@ for row in range(height - 1):  # rows
                         break
                     if (map[row + side][col] == '#' and map[row + side][col + side] == '#'):
                         count += 1
-# print(count)
+print('part 1:', count)
 
-# part 2 (also solves part 1)
+# part 2: find squares + rotated squares
 corner1 = ()
 corner2 = ()
 count = 0
@@ -54,4 +54,4 @@ for row in range(height):
                             count += 1
                             continue
 
-print('total: ', count)
+print('part 2:', count)

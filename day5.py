@@ -50,7 +50,6 @@ for button in buttons:
     microwave[button] = machine
 
 # select combinations of three buttons and press them
-
 numbers = set()
 for i in range(len(buttons)):
     first = buttons[i]
@@ -67,7 +66,7 @@ for i in range(len(buttons)):
             numbers.add(display)
 
 #print('unique results: ', numbers)
-print('total: ', sum(numbers))
+print('part 1:', sum(numbers))
 
 # part 2
 seen = set()
@@ -81,4 +80,4 @@ while len(queue) > 0:
         seen.add(new)
         queue.add(new)
 
-print(sum(seen))
+print('part 2:', sum(seen))
