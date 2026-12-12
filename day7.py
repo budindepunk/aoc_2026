@@ -45,4 +45,4 @@ def resolve(id) -> tuple:
         solved.add(id)
         return c
 
-print(resolve('SHOVEL'))
+print('part 1 (find SHOVEL):', resolve('SHOVEL'))

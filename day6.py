@@ -15,7 +15,6 @@ corners = []
 for k, v in instructions.items():
     if len(v) == 2:
         corners.append(k)
-print('corners:', corners)
 
 # find length of square: go from corner to corner, only by edges
 distance = 0
@@ -34,9 +33,7 @@ while True:
         if len(instructions[step]) < 4 and step not in been:
             next_steps.append(step)
 
-distance -= 1
-print('distance to corners and center:', distance)
-print('edge:', edge)
+distance -= 1 # distance corner to corner and corner to center
 # find the center: travel diagonally from two corners
 # start from a corner -> look at both possible steps
 # find what steps those two steps have in common (just one)
@@ -65,12 +62,10 @@ def travel_diagonal(corner):
     return diagonal_points
 
 diagonal = travel_diagonal(corners[0])
-print('center:', diagonal[len(diagonal)//2])
-
+print('part 1 (center):', diagonal[len(diagonal)//2])
 
 # part 2
 # assign coordinates to each light in a dictionary
-
 coords = {}
 for i, point in enumerate(edge):
     coords[point] = (i, 0)
@@ -119,31 +114,23 @@ def diff_tuples(one, two):
     new = (one[0] - two[0], one[1] - two[1])
     return new
 
-original_coords = coords
-
 # make ID 1 be 0,0
 coords = translate(coords, (-coords['1'][0], -coords['1'][1]))
 
+# to determine necessary transformation:
+# print('\ngoal diff ID1 ID2', diff_tuples((47, 30), (29, 59)))
+# print('actual diff ID1 ID2', diff_tuples(coords['1'], coords['2']))
+#
+# print('\ngoal diff ID2 ID3', diff_tuples((29, 59), (56, 35)))
+# print('actual diff ID2 ID3', diff_tuples(coords['2'], coords['3']))
+#
+# print('\ngoal diff ID3 ID1', diff_tuples((56, 35), (47, 30)))
+# print('actual ID3 ID1', diff_tuples(coords['3'], coords['1']))
+
 # transform the grid to match the vectors that point between lights 1, 2, 3
+# ideally the operations here would decide themselves
 coords = rotate(coords)
 coords = flip_x(coords)
-
-# move to correct location
 coords = translate(coords, (47, 30))
 
-print('\ngoal diff ID1 ID2', diff_tuples((47, 30), (29, 59)))
-print('actual diff ID1 ID2', diff_tuples(coords['1'], coords['2']))
-
-print('\ngoal diff ID2 ID3', diff_tuples((29, 59), (56, 35)))
-print('actual diff ID2 ID3', diff_tuples(coords['2'], coords['3']))
-
-print('\ngoal diff ID3 ID1', diff_tuples((56, 35), (47, 30)))
-print('actual ID3 ID1', diff_tuples(coords['3'], coords['1']))
-
-# find the coordinates we need
-print('\n\nlight 2026:', coords['2026'])
-
-
-# The light with ID 1 goes at coordinates 47,30.
-# The light with ID 2 goes at coordinates 29,59.
-# The light with ID 3 goes at coordinates 56,35.
+print('part 2 (coords of light 2026):', coords['2026'])
